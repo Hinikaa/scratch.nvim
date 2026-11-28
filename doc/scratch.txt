@@ -1,0 +1,117 @@
+*scratch.txt*  Per-project scratch buffers for Neovim
+
+==============================================================================
+CONTENTS                                                    *scratch-contents*
+
+  1. Introduction .......................................... |scratch-intro|
+  2. Installation .......................................... |scratch-install|
+  3. Commands .............................................. |scratch-commands|
+  4. Configuration ......................................... |scratch-config|
+  5. Lua API ............................................... |scratch-api|
+  6. Healthcheck ........................................... |scratch-health|
+
+==============================================================================
+1. INTRODUCTION                                                *scratch-intro*
+
+scratch.nvim gives every project directory (`cwd`) its own persistent scratch
+buffer. It works out of the box with zero configuration—calling `setup()` is
+completely optional.
+
+Project directories are mapped deterministically to filenames under `data_dir`
+using a sanitized directory slug paired with a 64-bit hash of the full path,
+preventing path-separator issues, collisions, and filename length limits.
+
+==============================================================================
+2. INSTALLATION                                              *scratch-install*
+
+With lazy.nvim: >lua
+    {
+      "Hinikaa/scratch.nvim",
+      opts = {}, -- optional; works with zero setup() call
+    }
+<
+==============================================================================
+3. COMMANDS                                                 *scratch-commands*
+
+                                                                     *:Scratch*
+:Scratch [filetype]
+    Toggle the scratch window for the current project. When an optional
+    [filetype] is given (for example `:Scratch lua` or `:Scratch markdown`):
+      - If closed, opens the scratch buffer for that filetype.
+      - If open with a different filetype, saves the current buffer and
+        switches to the requested filetype.
+      - If open with the same filetype, closes and saves the window.
+    Tab completion suggests all available Neovim filetypes.
+
+                                                                 *:ScratchList*
+:ScratchList
+    Open a floating list of all saved project scratches sorted by most
+    recently updated.
+      - `<CR>`   Jump to the selected scratch buffer
+      - `d`/`x`  Delete the selected scratch file
+      - `q`/`<Esc>` Close the list window
+
+                                                                *:ScratchClear*
+:ScratchClear [filetype]
+    Delete saved scratch file(s) for the current project and wipe any open
+    scratch buffers for it. When [filetype] is provided, only that filetype's
+    scratch for the current project is removed.
+
+:ScratchClear!
+    Delete all saved scratch files across all projects.
+
+==============================================================================
+4. CONFIGURATION                                              *scratch-config*
+
+Calling `require("scratch").setup(opts)` is optional. Defaults: >lua
+    require("scratch").setup({
+      layout = "split", -- "float" | "vsplit" | "split" | "tab"
+      float_opts = {
+        width = 0.8,    -- fraction (0..1] or columns (>1)
+        height = 0.8,   -- fraction (0..1] or rows (>1)
+        border = "rounded",
+      },
+      data_dir = vim.fn.stdpath("data") .. "/scratch",
+      auto_save = true, -- automatically save on BufLeave
+      default_ft = "markdown",
+    })
+<
+==============================================================================
+5. LUA API                                                       *scratch-api*
+
+require("scratch").setup({opts})                              *scratch.setup()*
+    Configure plugin options and return the resolved configuration table.
+
+require("scratch").toggle([{ft}])                            *scratch.toggle()*
+    Toggle the scratch window, or switch to filetype {ft}.
+
+require("scratch").open([{ft}], [{cwd}])                       *scratch.open()*
+    Open the scratch buffer for {ft} and {cwd}.
+
+require("scratch").close()                                    *scratch.close()*
+    Save and close the active scratch window.
+
+require("scratch").list()                                      *scratch.list()*
+    Return a list of saved scratch metadata tables (`path`, `filename`,
+    `key`, `cwd`, `ft`, `lines`, `size`, `mtime`).
+
+require("scratch").clear([{opts}])                            *scratch.clear()*
+    Clear scratches for the current project, a specific filetype string, or
+    `{ all = true }`.
+
+require("scratch").project_key({cwd})                   *scratch.project_key()*
+    Pure function returning `<slug>-<16hex>` for {cwd}.
+
+require("scratch").path_for_cwd({data_dir}, {cwd}, [{ft}])
+                                                        *scratch.path_for_cwd()*
+    Pure function returning the scratch file path for {data_dir}, {cwd},
+    and {ft}.
+
+==============================================================================
+6. HEALTHCHECK                                                *scratch-health*
+
+Run `:checkhealth scratch` to verify Neovim version compatibility, configuration
+validity, and `data_dir` writability.
+
+==============================================================================
+vim:tw=78:ts=8:ft=help:norl:
